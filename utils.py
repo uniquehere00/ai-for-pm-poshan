@@ -135,9 +135,15 @@ def _load_font(font_size: int) -> ImageFont.ImageFont | ImageFont.FreeTypeFont:
     return ImageFont.load_default(size=font_size)
 
 
-def _boxes_overlap(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> bool:
-    """Return True if two (x1, y1, x2, y2) rectangles overlap."""
-    return a[0] < b[2] and a[2] > b[0] and a[1] < b[3] and a[3] > b[1]
+def _overlap_area(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> int:
+    """Return intersection area in pixels between two (x1, y1, x2, y2) rectangles."""
+    ix1 = max(a[0], b[0])
+    iy1 = max(a[1], b[1])
+    ix2 = min(a[2], b[2])
+    iy2 = min(a[3], b[3])
+    if ix2 <= ix1 or iy2 <= iy1:
+        return 0
+    return (ix2 - ix1) * (iy2 - iy1)
 
 
 def _choose_tag_rect(
@@ -148,13 +154,15 @@ def _choose_tag_rect(
     height: int,
     placed_tags: list[tuple[int, int, int, int]],
 ) -> tuple[int, int, int, int]:
-    """Place a label tag cleanly near its box while avoiding previously drawn tags."""
+    """Place a label tag near its box while minimizing overlap with prior tags."""
     x1, y1, x2, y2 = box
-    tx1 = max(0, min(x1, max(0, width - tag_w)))
-    tx2 = min(width, tx1 + tag_w)
-
+    # Try horizontal alignment at box left edge, and also box right edge if needed.
+    x_positions = [
+        max(0, min(x1, max(0, width - tag_w))),
+        max(0, min(x2 - tag_w, max(0, width - tag_w))),
+    ]
     # Candidate vertical positions: above box, inside top, inside bottom, below box.
-    candidates_y = [
+    y_positions = [
         y1 - tag_h,
         y1,
         max(0, y2 - tag_h),
@@ -162,14 +170,20 @@ def _choose_tag_rect(
     ]
 
     best_rect: tuple[int, int, int, int] | None = None
-    for raw_y1 in candidates_y:
+    best_overlap: int | None = None
+
+    for raw_y1 in y_positions:
         ty1 = max(0, min(raw_y1, max(0, height - tag_h)))
         ty2 = min(height, ty1 + tag_h)
-        candidate = (tx1, ty1, tx2, ty2)
-        if best_rect is None:
-            best_rect = candidate
-        if not any(_boxes_overlap(candidate, prev) for prev in placed_tags):
-            return candidate
+        for tx1 in x_positions:
+            tx2 = min(width, tx1 + tag_w)
+            candidate = (tx1, ty1, tx2, ty2)
+            total_overlap = sum(_overlap_area(candidate, prev) for prev in placed_tags)
+            if total_overlap == 0:
+                return candidate
+            if best_overlap is None or total_overlap < best_overlap:
+                best_overlap = total_overlap
+                best_rect = candidate
 
     assert best_rect is not None
     return best_rect
@@ -186,9 +200,11 @@ def draw_boxes(
         return annotated
 
     draw = ImageDraw.Draw(annotated)
-    # Scale relative to image width so mobile screens render consistent, readable tags.
-    line_width = max(3, round(width / 220))
-    base_font_size = max(24, round(width / 22))
+    short_side = min(width, height)
+    # Scale against short_side so both portrait and landscape photos match clean,
+    # readable tag proportions without long names spanning the whole plate.
+    line_width = max(2, round(short_side / 200))
+    base_font_size = max(18, round(short_side / 22))
     placed_tags: list[tuple[int, int, int, int]] = []
 
     for item in detections:
@@ -205,20 +221,21 @@ def draw_boxes(
 
         draw.rectangle([x1, y1, x2, y2], outline=color, width=line_width)
 
-        # Scale down only if a very long label would otherwise overflow image width.
+        # Keep even long labels compact (max 45% of image width unless image is tiny).
+        max_tag_width = max(int(width * 0.48), min(width, 260))
         font_size = base_font_size
         while True:
             font = _load_font(font_size)
-            pad_x = max(6, round(font_size * 0.28))
-            pad_y = max(4, round(font_size * 0.20))
+            pad_x = max(5, round(font_size * 0.28))
+            pad_y = max(3, round(font_size * 0.20))
             text_bbox = draw.textbbox((0, 0), label, font=font)
             text_w = text_bbox[2] - text_bbox[0]
             text_h = text_bbox[3] - text_bbox[1]
             tag_w = text_w + (2 * pad_x)
             tag_h = text_h + (2 * pad_y)
-            if tag_w <= width or font_size <= 14:
+            if tag_w <= max_tag_width or font_size <= 14:
                 break
-            font_size = max(14, int(font_size * (width - 8) / max(1, tag_w)))
+            font_size = max(14, int(font_size * (max_tag_width - 4) / max(1, tag_w)))
 
         tag_x1, tag_y1, tag_x2, tag_y2 = _choose_tag_rect(
             pixel_box, tag_w, tag_h, width, height, placed_tags
