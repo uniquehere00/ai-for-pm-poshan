@@ -1,0 +1,8 @@
+# Tested with Python 3.13.7
+streamlit==1.68.0
+google-genai==3.9.0
+pillow==13.0.0
+python-dotenv==1.2.4
+requests==2.34.2
+tzdata==2026.6
+pytest==9.2.0

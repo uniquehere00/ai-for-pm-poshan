@@ -1,0 +1,16 @@
+# Environment variables and secrets
+.env
+.streamlit/secrets.toml
+
+# Virtual environments & Python caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local test photos (never commit school photos)
+samples/
+
+# Local planning metadata
+.thrilia/

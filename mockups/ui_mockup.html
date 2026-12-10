@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mid-Day Meal Food Identification — UI Mockup</title>
+  <style>
+    :root {
+      --bg: #f7f8fa;
+      --card: #ffffff;
+      --text: #1b2430;
+      --muted: #5a6577;
+      --border: #dce2ea;
+      --primary: #1b6ef3;
+      --primary-disabled: #b6cef8;
+      --success-bg: #eef7f1;
+      --success-border: #9fd3b0;
+      --warn-bg: #fff8e6;
+      --warn-border: #f2cf7e;
+      --err-bg: #fdf0ef;
+      --err-border: #eab0aa;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 24px 16px 48px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .page {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    .mockup-banner {
+      background: #eef2ff;
+      border: 1px solid #c7d2fe;
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 24px;
+      font-size: 0.92rem;
+    }
+
+    .state-block {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 28px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .state-tag {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--primary);
+      background: #edf4ff;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.65rem;
+    }
+
+    .instruction {
+      margin: 0 0 20px;
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+
+    .field-label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.92rem;
+      margin-bottom: 6px;
+    }
+
+    .text-input {
+      width: 100%;
+      max-width: 460px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      margin-bottom: 18px;
+      background: #fff;
+    }
+
+    .uploader {
+      border: 2px dashed #b9c5d6;
+      border-radius: 10px;
+      padding: 22px;
+      text-align: center;
+      background: #fafbfd;
+      margin-bottom: 16px;
+    }
+
+    .uploader strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .uploader span {
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 20px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-disabled {
+      background: var(--primary-disabled);
+      color: #fff;
+      cursor: not-allowed;
+    }
+
+    .preview-box {
+      margin: 14px 0 18px;
+      max-width: 420px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #f1f3f6;
+    }
+
+    .spinner-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      background: #f3f7ff;
+      border: 1px solid #cfe0ff;
+      border-radius: 8px;
+      margin-top: 16px;
+      font-weight: 500;
+    }
+
+    .spinner {
+      width: 20px;
+      height: 20px;
+      border: 3px solid #cfe0ff;
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 24px;
+      align-items: start;
+      margin-top: 18px;
+    }
+
+    @media (max-width: 760px) {
+      .result-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .caption {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.95rem;
+    }
+
+    th {
+      background: #f4f6f9;
+      font-weight: 600;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .notice {
+      padding: 14px 16px;
+      border-radius: 8px;
+      margin-top: 16px;
+      font-size: 0.95rem;
+    }
+
+    .notice-warn {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+    }
+
+    .notice-err {
+      background: var(--err-bg);
+      border: 1px solid var(--err-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    svg.plate-illustration {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="mockup-banner">
+      <strong>Static UI Mockup (S1):</strong> All six states of the single-screen Streamlit layout.
+      No sidebar, no confidence scores, no second upload button, and no download button.
+      Dish names shown in State (d) are marked as <em>placeholders</em>.
+    </div>
+
+    <!-- (a) Empty State -->
+    <section class="state-block">
+      <div class="state-tag">State (a) — Empty State</div>
+      <h1>Mid-Day Meal Food Identification</h1>
+      <p class="instruction">plate only, top-down, good light, no faces</p>
+
+      <label class="field-label" for="school-a">School Name (optional)</label>
+      <input id="school-a" class="text-input" type="text" placeholder="e.g., Govt. Primary School, Santoshpur" />
+
+      <div class="uploader">
+        <strong>Upload Food Photo (JPG / PNG)</strong>
+        <span>Drag and drop file here or browse from device</span>
+      </div>
+
+      <button class="btn btn-disabled" disabled>Analyze</button>
+    </section>
+
+    <!-- (b) Photo Chosen -->
+    <section class="state-block">
+      <div class="state-tag">State (b) — Photo Chosen</div>
+      <h1>Mid-Day Meal Food Identification</h1>
+      <p class="instruction">plate only, top-down, good light, no faces</p>
+
+      <label class="field-label" for="school-b">School Name (optional)</label>
+      <input id="school-b" class="text-input" type="text" value="Govt. Primary School, Santoshpur" />
+
+      <div class="uploader">
+        <strong>Selected: plate_sample.jpg (JPG)</strong>
+        <span>Upload a different JPG / PNG photo to replace</span>
+      </div>
+
+      <div class="preview-box">
+        <svg class="plate-illustration" viewBox="0 0 480 300" aria-label="Sample plate preview">
+          <rect width="480" height="300" fill="#e9ecef" />
+          <circle cx="240" cy="150" r="122" fill="#d0d7de" stroke="#8c959f" stroke-width="4" />
+          <circle cx="240" cy="150" r="108" fill="#f6f8fa" />
+          <ellipse cx="275" cy="155" rx="64" ry="54" fill="#f6d55c" />
+          <circle cx="178" cy="158" r="46" fill="#ffffff" stroke="#b6bec8" stroke-width="4" />
+          <ellipse cx="222" cy="86" rx="40" ry="26" fill="#b87a24" />
+          <ellipse cx="235" cy="222" rx="44" ry="26" fill="#e5533d" />
+        </svg>
+      </div>
+
+      <button class="btn btn-primary">Analyze</button>
+    </section>
+
+    <!-- (c) Analyzing Spinner -->
+    <section class="state-block">
+      <div class="state-tag">State (c) — Analyzing</div>
+      <h1>Mid-Day Meal Food Identification</h1>
+      <p class="instruction">plate only, top-down, good light, no faces</p>
+
+      <button class="btn btn-disabled" disabled>Analyze</button>
+
+      <div class="spinner-row">
+        <div class="spinner" aria-hidden="true"></div>
+        <span>Identifying food items in the plate photo...</span>
+      </div>
+    </section>
+
+    <!-- (d) Result -->
+    <section class="state-block">
+      <div class="state-tag">State (d) — Result (Placeholder Dishes)</div>
+      <h1>Mid-Day Meal Food Identification</h1>
+      <p class="instruction">plate only, top-down, good light, no faces</p>
+
+      <div class="result-grid">
+        <div>
+          <svg class="plate-illustration" viewBox="0 0 480 300" aria-label="Annotated plate output">
+            <rect width="480" height="300" fill="#e9ecef" />
+            <circle cx="240" cy="150" r="122" fill="#d0d7de" stroke="#8c959f" stroke-width="4" />
+            <circle cx="240" cy="150" r="108" fill="#f6f8fa" />
+            <ellipse cx="275" cy="155" rx="64" ry="54" fill="#f6d55c" />
+            <circle cx="178" cy="158" r="46" fill="#ffffff" stroke="#b6bec8" stroke-width="4" />
+            <ellipse cx="222" cy="86" rx="40" ry="26" fill="#b87a24" />
+            <ellipse cx="235" cy="222" rx="44" ry="26" fill="#e5533d" />
+
+            <!-- Bounding boxes (English labels only) -->
+            <rect x="208" y="96" width="134" height="114" fill="none" stroke="#1b9e4b" stroke-width="3" />
+            <rect x="208" y="76" width="112" height="20" fill="#1b9e4b" />
+            <text x="213" y="90" fill="#fff" font-size="11" font-weight="700">Placeholder Dish A</text>
+
+            <rect x="136" y="116" width="84" height="84" fill="none" stroke="#0088cc" stroke-width="3" />
+            <rect x="136" y="96" width="112" height="20" fill="#0088cc" />
+            <text x="141" y="110" fill="#fff" font-size="11" font-weight="700">Placeholder Dish B</text>
+
+            <rect x="180" y="58" width="84" height="54" fill="none" stroke="#d98200" stroke-width="3" />
+            <rect x="180" y="38" width="112" height="20" fill="#d98200" />
+            <text x="185" y="52" fill="#fff" font-size="11" font-weight="700">Placeholder Dish C</text>
+
+            <rect x="190" y="194" width="90" height="54" fill="none" stroke="#d93b3b" stroke-width="3" />
+            <rect x="190" y="174" width="112" height="20" fill="#d93b3b" />
+            <text x="195" y="188" fill="#fff" font-size="11" font-weight="700">Placeholder Dish D</text>
+          </svg>
+          <p class="caption">School: Govt. Primary School, Santoshpur</p>
+        </div>
+
+        <div>
+          <table>
+            <thead>
+              <tr>
+                <th>Food Item</th>
+                <th>Bengali Name</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Placeholder Dish A (placeholder)</td>
+                <td>নমুনা খাবার ক (placeholder)</td>
+              </tr>
+              <tr>
+                <td>Placeholder Dish B (placeholder)</td>
+                <td>নমুনা খাবার খ (placeholder)</td>
+              </tr>
+              <tr>
+                <td>Placeholder Dish C (placeholder)</td>
+                <td>নমুনা খাবার গ (placeholder)</td>
+              </tr>
+              <tr>
+                <td>Placeholder Dish D (placeholder)</td>
+                <td>নমুনা খাবার ঘ (placeholder)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- (e) No Food Detected -->
+    <section class="state-block">
+      <div class="state-tag">State (e) — No Food Detected</div>
+      <h1>Mid-Day Meal Food Identification</h1>
+      <p class="instruction">plate only, top-down, good light, no faces</p>
+
+      <div class="notice notice-warn">
+        No food detected, try a clearer top-down photo.
+      </div>
+    </section>
+
+    <!-- (f) Error State with Retry -->
+    <section class="state-block">
+      <div class="state-tag">State (f) — Error with Retry</div>
+      <h1>Mid-Day Meal Food Identification</h1>
+      <p class="instruction">plate only, top-down, good light, no faces</p>
+
+      <div class="notice notice-err">
+        <span>Could not reach the analysis service. Please check your connection or API key and try again.</span>
+        <button class="btn btn-primary">Analyze</button>
+      </div>
+    </section>
+  </div>
+</body>
+</html>
