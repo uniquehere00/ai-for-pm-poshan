@@ -83,8 +83,8 @@ def test_draw_boxes_preserves_size_and_does_not_mutate_input() -> None:
     assert original.tobytes() == before_bytes
     assert annotated.tobytes() != before_bytes
 
-    font = utils._load_font(114)
-    assert getattr(font, "size", 0) >= 100
+    font = utils._load_font(45)
+    assert getattr(font, "size", 0) >= 40
 
 
 def _fake_client_with_text(response_text: str) -> object:

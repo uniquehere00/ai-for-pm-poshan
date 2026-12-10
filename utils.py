@@ -135,6 +135,46 @@ def _load_font(font_size: int) -> ImageFont.ImageFont | ImageFont.FreeTypeFont:
     return ImageFont.load_default(size=font_size)
 
 
+def _boxes_overlap(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> bool:
+    """Return True if two (x1, y1, x2, y2) rectangles overlap."""
+    return a[0] < b[2] and a[2] > b[0] and a[1] < b[3] and a[3] > b[1]
+
+
+def _choose_tag_rect(
+    box: tuple[int, int, int, int],
+    tag_w: int,
+    tag_h: int,
+    width: int,
+    height: int,
+    placed_tags: list[tuple[int, int, int, int]],
+) -> tuple[int, int, int, int]:
+    """Place a label tag cleanly near its box while avoiding previously drawn tags."""
+    x1, y1, x2, y2 = box
+    tx1 = max(0, min(x1, max(0, width - tag_w)))
+    tx2 = min(width, tx1 + tag_w)
+
+    # Candidate vertical positions: above box, inside top, inside bottom, below box.
+    candidates_y = [
+        y1 - tag_h,
+        y1,
+        max(0, y2 - tag_h),
+        min(max(0, height - tag_h), y2),
+    ]
+
+    best_rect: tuple[int, int, int, int] | None = None
+    for raw_y1 in candidates_y:
+        ty1 = max(0, min(raw_y1, max(0, height - tag_h)))
+        ty2 = min(height, ty1 + tag_h)
+        candidate = (tx1, ty1, tx2, ty2)
+        if best_rect is None:
+            best_rect = candidate
+        if not any(_boxes_overlap(candidate, prev) for prev in placed_tags):
+            return candidate
+
+    assert best_rect is not None
+    return best_rect
+
+
 def draw_boxes(
     image: Image.Image,
     detections: list[dict[str, Any]],
@@ -146,9 +186,10 @@ def draw_boxes(
         return annotated
 
     draw = ImageDraw.Draw(annotated)
-    long_side = max(width, height)
-    line_width = max(4, round(long_side / 140))
-    base_font_size = max(36, round(long_side / 14))
+    # Scale relative to image width so mobile screens render consistent, readable tags.
+    line_width = max(3, round(width / 220))
+    base_font_size = max(24, round(width / 22))
+    placed_tags: list[tuple[int, int, int, int]] = []
 
     for item in detections:
         label = str(item.get("label", "")).strip()
@@ -168,25 +209,21 @@ def draw_boxes(
         font_size = base_font_size
         while True:
             font = _load_font(font_size)
-            pad_x = max(8, round(font_size * 0.28))
-            pad_y = max(5, round(font_size * 0.20))
+            pad_x = max(6, round(font_size * 0.28))
+            pad_y = max(4, round(font_size * 0.20))
             text_bbox = draw.textbbox((0, 0), label, font=font)
             text_w = text_bbox[2] - text_bbox[0]
             text_h = text_bbox[3] - text_bbox[1]
             tag_w = text_w + (2 * pad_x)
             tag_h = text_h + (2 * pad_y)
-            if tag_w <= width or font_size <= 16:
+            if tag_w <= width or font_size <= 14:
                 break
-            font_size = max(16, int(font_size * (width - 8) / max(1, tag_w)))
+            font_size = max(14, int(font_size * (width - 8) / max(1, tag_w)))
 
-        # Prefer placing the tag just above the box; if clipped at top, place inside.
-        tag_y1 = y1 - tag_h
-        if tag_y1 < 0:
-            tag_y1 = min(max(0, y1), max(0, height - tag_h))
-        tag_y2 = min(height, tag_y1 + tag_h)
-
-        tag_x1 = max(0, min(x1, max(0, width - tag_w)))
-        tag_x2 = min(width, tag_x1 + tag_w)
+        tag_x1, tag_y1, tag_x2, tag_y2 = _choose_tag_rect(
+            pixel_box, tag_w, tag_h, width, height, placed_tags
+        )
+        placed_tags.append((tag_x1, tag_y1, tag_x2, tag_y2))
 
         draw.rectangle([tag_x1, tag_y1, tag_x2, tag_y2], fill=color)
         draw.text(
