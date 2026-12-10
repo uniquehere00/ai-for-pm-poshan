@@ -17,7 +17,7 @@ from google.genai import errors as genai_errors
 from google.genai import types
 from PIL import Image
 
-from prompts import ALLOWED_LABELS, OTHER_LABEL, RESPONSE_SCHEMA, build_prompt
+from prompts import RESPONSE_SCHEMA, build_prompt
 from utils import to_pixels
 
 logger = logging.getLogger(__name__)
@@ -97,7 +97,11 @@ def _parse_and_validate(raw_text: str, width: int, height: int) -> list[dict[str
             continue
 
         raw_label = str(item.get("label", "")).strip()
-        label = raw_label if raw_label in ALLOWED_LABELS else OTHER_LABEL
+        if not raw_label:
+            continue
+        # Preserve specific food names for dishes outside the 19-item menu
+        # rather than collapsing them to "Other Food Item".
+        label = raw_label
 
         box_2d = item.get("box_2d")
         if to_pixels(box_2d, width, height) is None:

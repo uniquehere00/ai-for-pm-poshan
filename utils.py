@@ -117,13 +117,22 @@ def _color_for_label(label: str) -> tuple[int, int, int]:
 
 
 def _load_font(font_size: int) -> ImageFont.ImageFont | ImageFont.FreeTypeFont:
-    """Load a legible scaled TrueType font, falling back to Pillow's default."""
-    for candidate in ("arial.ttf", "DejaVuSans-Bold.ttf", "DejaVuSans.ttf"):
+    """Load a legible scaled TrueType font on Windows or Linux."""
+    candidates = (
+        "arialbd.ttf",
+        "arial.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+        "DejaVuSans-Bold.ttf",
+        "DejaVuSans.ttf",
+    )
+    for candidate in candidates:
         try:
             return ImageFont.truetype(candidate, size=font_size)
         except OSError:
             continue
-    return ImageFont.load_default()
+    return ImageFont.load_default(size=font_size)
 
 
 def draw_boxes(
@@ -138,11 +147,8 @@ def draw_boxes(
 
     draw = ImageDraw.Draw(annotated)
     long_side = max(width, height)
-    line_width = max(2, round(long_side / 260))
-    font_size = max(14, round(long_side / 42))
-    font = _load_font(font_size)
-    pad_x = max(5, round(font_size * 0.35))
-    pad_y = max(3, round(font_size * 0.2))
+    line_width = max(4, round(long_side / 140))
+    base_font_size = max(36, round(long_side / 14))
 
     for item in detections:
         label = str(item.get("label", "")).strip()
@@ -158,20 +164,28 @@ def draw_boxes(
 
         draw.rectangle([x1, y1, x2, y2], outline=color, width=line_width)
 
-        # Measure text tag and keep it strictly inside the image bounds.
-        text_bbox = draw.textbbox((0, 0), label, font=font)
-        text_w = text_bbox[2] - text_bbox[0]
-        text_h = text_bbox[3] - text_bbox[1]
-        tag_w = text_w + (2 * pad_x)
-        tag_h = text_h + (2 * pad_y)
+        # Scale down only if a very long label would otherwise overflow image width.
+        font_size = base_font_size
+        while True:
+            font = _load_font(font_size)
+            pad_x = max(8, round(font_size * 0.28))
+            pad_y = max(5, round(font_size * 0.20))
+            text_bbox = draw.textbbox((0, 0), label, font=font)
+            text_w = text_bbox[2] - text_bbox[0]
+            text_h = text_bbox[3] - text_bbox[1]
+            tag_w = text_w + (2 * pad_x)
+            tag_h = text_h + (2 * pad_y)
+            if tag_w <= width or font_size <= 16:
+                break
+            font_size = max(16, int(font_size * (width - 8) / max(1, tag_w)))
 
         # Prefer placing the tag just above the box; if clipped at top, place inside.
         tag_y1 = y1 - tag_h
         if tag_y1 < 0:
             tag_y1 = min(max(0, y1), max(0, height - tag_h))
-        tag_y2 = tag_y1 + tag_h
+        tag_y2 = min(height, tag_y1 + tag_h)
 
-        tag_x1 = max(0, min(x1, width - tag_w))
+        tag_x1 = max(0, min(x1, max(0, width - tag_w)))
         tag_x2 = min(width, tag_x1 + tag_w)
 
         draw.rectangle([tag_x1, tag_y1, tag_x2, tag_y2], fill=color)

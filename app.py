@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import streamlit as st
 
 from models import DetectionError, detect_food
-from prompts import BENGALI, OTHER_LABEL
+from prompts import BENGALI
 from schools import OTHER_SCHOOL_OPTION, SCHOOL_PLACEHOLDER, SCHOOLS
 from utils import InvalidImageError, draw_boxes, load_image
 
@@ -48,7 +48,7 @@ def _deduplicated_rows(detections: list[dict]) -> list[dict[str, str]]:
         rows.append(
             {
                 "Food Item": label,
-                "Bengali Name": BENGALI.get(label, BENGALI[OTHER_LABEL]),
+                "Bengali Name": BENGALI.get(label, "—"),
             }
         )
     return rows

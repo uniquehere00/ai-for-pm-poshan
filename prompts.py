@@ -124,6 +124,8 @@ BENGALI[OTHER_LABEL] = OTHER_BENGALI
 
 # Strict JSON Schema passed to Gemini structured outputs.
 # Note: confidence and bengali_label are intentionally excluded.
+# No enum lock on `label` so dishes outside the 19-item menu receive specific
+# food names instead of a generic "Other" label.
 RESPONSE_SCHEMA: dict = {
     "type": "ARRAY",
     "items": {
@@ -131,8 +133,10 @@ RESPONSE_SCHEMA: dict = {
         "properties": {
             "label": {
                 "type": "STRING",
-                "enum": LABELS,
-                "description": "Exact food label chosen from the allowed menu enum.",
+                "description": (
+                    "Exact matching menu label from the 19-item list, or a specific "
+                    "English dish name if the food is not on that list. Never output 'Other'."
+                ),
             },
             "box_2d": {
                 "type": "ARRAY",
@@ -159,14 +163,14 @@ def build_prompt() -> str:
     return (
         "You are inspecting a photograph of an Indian school Mid-Day Meal plate (thali).\n"
         "Detect every distinct edible food portion visible in the image.\n\n"
-        "Allowed food labels and visual cues:\n"
-        f"{menu_lines}\n"
-        f"- {OTHER_LABEL}: Use only if an edible food item clearly does not match any of the {len(MENU)} labels above.\n\n"
+        "Preferred standard food labels and visual cues:\n"
+        f"{menu_lines}\n\n"
         "Strict rules:\n"
         "1. Detect ONLY edible food. Ignore the steel plate, foil or steel bowls, rims, spoons, hands, table surface, napkins, and stray spilled rice grains.\n"
         "2. Tight boxes: box_2d must wrap tightly around the food itself ([ymin, xmin, ymax, xmax] integers from 0 to 1000), not the surrounding bowl or plate rim.\n"
         "3. Separate portions: produce one box per separate food portion. Never merge touching curries, rice, or side dishes into a single box.\n"
         "4. Use the visual cues carefully to tell lookalike dishes apart (for example, Steamed Rice vs Pulao vs Khichdi, or Soyabean Curry vs Potato Curry vs Potato-Peas Curry vs Mixed Seasonal Vegetable Curry).\n"
-        "5. Choose exactly one label from the allowed enum for each box.\n"
-        "6. If there is no edible food in the image, return an empty JSON array [].\n"
+        "5. If a dish matches one of the 19 preferred labels above, use that exact English label.\n"
+        "6. If an edible food item does NOT match any of the 19 labels above, NEVER return 'Other', 'Other Food Item', or 'Unknown'. Instead, give it a specific, accurate English food name (for example, 'Fish Curry', 'Roti', 'Fried Brinjal', or 'Suji Halwa').\n"
+        "7. If there is no edible food in the image, return an empty JSON array [].\n"
     )

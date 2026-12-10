@@ -32,7 +32,9 @@ def test_taxonomy_integrity() -> None:
 
     prompt_text = prompts.build_prompt().lower()
     assert "confidence" not in prompt_text
+    assert "never return 'other'" in prompt_text
     schema_props = prompts.RESPONSE_SCHEMA["items"]["properties"]
+    assert "enum" not in schema_props["label"]
     assert "confidence" not in schema_props
     assert "bengali_label" not in schema_props
 
@@ -73,13 +75,16 @@ def test_load_image_exif_transpose_and_downscale() -> None:
 
 
 def test_draw_boxes_preserves_size_and_does_not_mutate_input() -> None:
-    original = Image.new("RGB", (600, 400), color=(250, 250, 250))
+    original = Image.new("RGB", (1600, 1200), color=(250, 250, 250))
     before_bytes = original.tobytes()
 
     annotated = utils.draw_boxes(original, MOCK_DETECTIONS)
     assert annotated.size == original.size
     assert original.tobytes() == before_bytes
     assert annotated.tobytes() != before_bytes
+
+    font = utils._load_font(114)
+    assert getattr(font, "size", 0) >= 100
 
 
 def _fake_client_with_text(response_text: str) -> object:
@@ -94,13 +99,13 @@ def test_detect_food_parsing_and_sanitization() -> None:
     img = Image.new("RGB", (500, 500))
     fake_json = (
         '[{"label": "Pulao", "box_2d": [100, 100, 500, 500], "visual_note": "yellow rice"},'
-        ' {"label": "Invented Dish", "box_2d": [550, 550, 800, 800]},'
+        ' {"label": "Fish Curry", "box_2d": [550, 550, 800, 800]},'
         ' {"label": "Dal (Lentils)", "box_2d": [10, 20, 30]}]'
     )
     results = models.detect_food(img, client=_fake_client_with_text(fake_json))
     assert results == [
         {"label": "Pulao", "box_2d": [100, 100, 500, 500]},
-        {"label": prompts.OTHER_LABEL, "box_2d": [550, 550, 800, 800]},
+        {"label": "Fish Curry", "box_2d": [550, 550, 800, 800]},
     ]
 
 
